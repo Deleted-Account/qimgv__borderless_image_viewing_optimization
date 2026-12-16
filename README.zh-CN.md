@@ -83,6 +83,8 @@ sudo ./deploy-system.sh --xwayland
 
 两种模式切换后重启 qimgv 生效。不想用脚本也可以手动来：在 系统设置 → 窗口管理 → KWin 脚本 里启用/禁用 `qimgv-centering`，以及给启动器加上 `QT_QPA_PLATFORM=xcb`。
 
+原生Wayland虽说可用，但你必须解决Wayland获取坐标的问题，得和KWin Scripts等打交道。所以我个人强烈建议还是使用XWayland版本。
+
 ## 文档
 
 - [与原版的完整差异](FORK_DIFFERENCES.zh-CN.md)
