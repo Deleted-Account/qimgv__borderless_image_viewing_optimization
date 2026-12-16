@@ -82,6 +82,8 @@ sudo ./deploy-system.sh --xwayland
 
 Restart qimgv after switching modes. You can also do it manually without the script: enable/disable `qimgv-centering` under System Settings → Window Management → KWin Scripts, and add `QT_QPA_PLATFORM=xcb` to the launcher.
 
+Due to Wayland's coordinate mechanism, you have to deal with KWin Scripts or something, I highly recommend using XWayland version.
+
 ## Docs
 
 - [Full comparison with upstream](FORK_DIFFERENCES.md)
