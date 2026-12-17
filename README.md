@@ -1,3 +1,7 @@
+<img width="2501" height="1661" alt="image" src="https://github.com/user-attachments/assets/15576b31-50f6-4eaf-9ed0-c649d3c2c752" />
+<img width="1174" height="1112" alt="image" src="https://github.com/user-attachments/assets/14cabe8d-bf17-4cdf-b040-9da5ae267566" />
+<img width="1174" height="1112" alt="image" src="https://github.com/user-attachments/assets/246f6323-8281-467a-a344-c884782e10ee" />
+
 # qimgv KDE Tweaks
 
 [中文说明](README.zh-CN.md)
