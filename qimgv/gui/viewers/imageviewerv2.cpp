@@ -419,6 +419,7 @@ void ImageViewerV2::setScaledPixmap(std::unique_ptr<QPixmap> newFrame) {
     pixmapItemScaled.setOffset(-scaledLogical.width() / 2, -scaledLogical.height() / 2);
     pixmapItem.hide();
     pixmapItemScaled.show();
+    snapItemToDeviceGrid(&pixmapItemScaled);
 }
 
 bool ImageViewerV2::isDisplaying() const {
@@ -971,6 +972,35 @@ void ImageViewerV2::coverRoundingGap() {
         doZoom(needed);
 }
 
+// 让图像左上角落在整数设备像素上，消除 dpr 为小数时 centerOn 的整数滚动条
+// 残留的 +0.5 设备像素相位（表现为顶部/左侧不足 1px 的黑缝）。
+// 关键点：
+//  1. 用 viewportTransform().map() 取带小数的视口坐标；mapFromScene() 返回整数
+//     QPoint，小数被截断，算出的 delta 恒为 0，函数会静默失效。
+//  2. 用 setPos()（scene 坐标）施加修正，而非 setOffset()（item 局部坐标，会被
+//     item->scale() 再放大一次，200% 路径下过度偏移）。
+//  3. 每次先归零 pos 再计算，避免累积漂移；向下吸附保证只裁右下 <1px，绝不露上/左。
+//  4. dpr 为整数时 dev 已是整数，delta 恒为 0，零影响。
+void ImageViewerV2::snapItemToDeviceGrid(QGraphicsItem *item) {
+    if(!item || dpr <= 0)
+        return;
+    QGraphicsPixmapItem *pixItem = dynamic_cast<QGraphicsPixmapItem *>(item);
+    if(!pixItem || pixItem->pixmap().isNull())
+        return;
+
+    item->setPos(0, 0);  // 清除上一次的相位修正，避免累积
+
+    const QPointF sceneTopLeft = item->sceneBoundingRect().topLeft();
+    const QPointF vp  = viewportTransform().map(sceneTopLeft);  // 亚像素，逻辑像素
+    const QPointF dev = vp * dpr;                               // 设备像素
+
+    const QPointF snapped(qFloor(dev.x() + 1e-6) / dpr,
+                          qFloor(dev.y() + 1e-6) / dpr);
+    const QPointF delta = snapped - vp;  // 逻辑像素；scene 与 view 1:1 平移
+    if(!qFuzzyIsNull(delta.x()) || !qFuzzyIsNull(delta.y()))
+        item->setPos(delta);
+}
+
 void ImageViewerV2::applyCropAlignment() {
     if(!pixmap)
         return;
@@ -990,18 +1020,12 @@ void ImageViewerV2::applyCropAlignment() {
         centerOn(target);
     }
 
-    // 将图像左上角对齐到设备像素网格，避免小数 dpr 下亚像素采样导致的发虚/发暗边
-    if(dpr > 0) {
-        QPointF topLeft = pixmapItem.sceneBoundingRect().topLeft();
-        QPointF vp = mapFromScene(topLeft);
-        QPointF snapped(qRound(vp.x() * dpr) / dpr,
-                        qRound(vp.y() * dpr) / dpr);
-        QPointF delta = snapped - vp;
-        if(!qFuzzyIsNull(delta.x()) || !qFuzzyIsNull(delta.y())) {
-            QPointF center = mapToScene(viewport()->rect().center());
-            centerOn(center - delta);
-        }
-    }
+    // 收口：无论 100%/200% displayScale、普通 fit 还是 1:1 crop，
+    // 居中落定后把最终显示的 item 吸附到整数设备像素网格，吃掉 centerOn 残差。
+    QGraphicsItem *shown = pixmapItemScaled.isVisible()
+                               ? static_cast<QGraphicsItem *>(&pixmapItemScaled)
+                               : static_cast<QGraphicsItem *>(&pixmapItem);
+    snapItemToDeviceGrid(shown);
 }
 
 void ImageViewerV2::fitWindowStretch() {
@@ -1047,6 +1071,11 @@ void ImageViewerV2::applyFitMode() {
         default:
             break;
     }
+    // 所有 fit 路径落定后统一吸附到设备像素网格，避免后续 centerOn 冲掉修正。
+    QGraphicsItem *shown = pixmapItemScaled.isVisible()
+                               ? static_cast<QGraphicsItem *>(&pixmapItemScaled)
+                               : static_cast<QGraphicsItem *>(&pixmapItem);
+    snapItemToDeviceGrid(shown);
 }
 
 // public, sends scale request

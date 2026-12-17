@@ -138,6 +138,7 @@ private slots:
     void centerOnPixmap();
     void applyCropAlignment();
     void coverRoundingGap();
+    void snapItemToDeviceGrid(QGraphicsItem *item);
     void syncPixmapItemOffset();
     void onScrollTimelineFinished();
 
