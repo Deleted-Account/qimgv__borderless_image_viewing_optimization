@@ -285,8 +285,13 @@ float MW::computeDisplayScale(QSizeF logicalSize, QSizeF available, bool cropMod
                                           available.height() / logicalSize.height()));
         } else {
             qreal intLimit = qFloor(limit);
-            qreal fitX = qFloor(available.width() / logicalSize.width());
-            qreal fitY = qFloor(available.height() / logicalSize.height());
+            // deviceBoundedLogicalExtent() 为保证窗口表面不超过图像，会把逻辑尺寸向下
+            // 取整到整数（dpr=1.5 下 853.333 -> 853）。recomputeAutoScale() 用取整后的
+            // 视口反算时 853/426.67 = 1.999，qFloor 把本应 2x 的图掉成 1x（冷启动
+            // “窗口 200% / 图片 100%”）。加 1 逻辑像素容差，恰好补偿这不足一个逻辑
+            // 像素的取整损失；窗口仍只扩展它真实装得下的整数倍，不会误扩。
+            qreal fitX = qFloor((available.width() + 1.0) / logicalSize.width());
+            qreal fitY = qFloor((available.height() + 1.0) / logicalSize.height());
             expandScale = qMin(intLimit, qMin(fitX, fitY));
         }
         if(expandScale < 1.0f)
